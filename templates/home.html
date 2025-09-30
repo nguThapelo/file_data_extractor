@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Home - My Table Extractor{% endblock %}
+{% block content %}
+  <h1>Welcome to Table Extractor</h1>
+  <p>This tool helps you extract tables from PDF, Excel, Word, or TXT files.</p>
+  <p>Use the <strong>Upload</strong> page to upload your file and get the extracted tables in JSON format.</p>
+
+  <h2>Current Weather in Cities Around the World</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>City</th>
+        <th>Temperature (°C)</th>
+        <th>Description</th>
+        <th>Humidity (%)</th>
+        <th>Wind Speed (m/s)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for weather in weather_data %}
+      <tr>
+        <td>{{ weather.city }}</td>
+        <td>{{ weather.temperature }}</td>
+        <td>{{ weather.description }}</td>
+        <td>{{ weather.humidity }}</td>
+        <td>{{ weather.wind_speed }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

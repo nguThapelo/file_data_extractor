@@ -1,14 +1,20 @@
-import camelot
+from pypdf import PdfReader
 import pandas as pd
 from docx import Document
 
+
 def extract_tables_from_pdf(filepath):
     """
-    Extract tables from a PDF file using Camelot's lattice flavor which works on tables with lines.
-    Returns a list of tables as list of dictionaries (records).
+    Extract text from a PDF file using PyPDF.
+    PyPDF does not natively extract tables.
+    Returns list of page texts to be parsed further if needed.
     """
-    tables = camelot.read_pdf(filepath, pages='all', flavor='lattice')
-    return [table.df.to_dict(orient='records') for table in tables]
+    reader = PdfReader(filepath)
+    pages_text = []
+    for page in reader.pages:
+        pages_text.append(page.extract_text())
+    return pages_text
+
 
 def extract_tables_from_excel(filepath):
     """
@@ -18,6 +24,7 @@ def extract_tables_from_excel(filepath):
     df = pd.read_excel(filepath)
     return df.to_dict(orient='records')
 
+
 def extract_tables_from_word(filepath):
     """
     Extract tables from a Word document using python-docx.
@@ -26,10 +33,10 @@ def extract_tables_from_word(filepath):
     doc = Document(filepath)
     all_tables = []
     for table in doc.tables:
-        # Extract data row-wise for each table
         table_data = [[cell.text for cell in row.cells] for row in table.rows]
         all_tables.append(table_data)
     return all_tables
+
 
 def extract_tables_from_txt(filepath):
     """

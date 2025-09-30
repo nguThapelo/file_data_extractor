@@ -1,5 +1,6 @@
 from flask import Flask, request, render_template
 from werkzeug.utils import secure_filename
+import requests
 import os
 from extractor import (
     extract_tables_from_pdf,
@@ -10,31 +11,63 @@ from extractor import (
 
 app = Flask(__name__)
 
-# Directory to temporarily save uploaded files
-app.config['UPLOAD_FOLDER'] = 'uploads'
+# Replace with your actual OpenWeatherMap API key
+OWM_API_KEY = "your_openweathermap_api_key_here"
 
-# Create the uploads directory if it does not exist to avoid errors
+app.config['UPLOAD_FOLDER'] = 'uploads'
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
-@app.route("/", methods=["GET", "POST"])
+
+@app.route('/')
+def home():
+    cities = ["New York", "London", "Tokyo", "Sydney", "Cairo", "São Paulo", "Johannesburg"]
+    weather_data = []
+
+    for city in cities:
+        try:
+            url = f"http://api.openweathermap.org/data/2.5/weather?q={city}&appid={OWM_API_KEY}&units=metric"
+            resp = requests.get(url)
+            data = resp.json()
+            if resp.status_code == 200:
+                weather = {
+                    "city": city,
+                    "temperature": data["main"]["temp"],
+                    "description": data["weather"][0]["description"].capitalize(),
+                    "humidity": data["main"]["humidity"],
+                    "wind_speed": data["wind"]["speed"],
+                }
+                weather_data.append(weather)
+            else:
+                weather_data.append({
+                    "city": city,
+                    "temperature": "-",
+                    "description": "Not available",
+                    "humidity": "-",
+                    "wind_speed": "-"
+                })
+        except Exception:
+            weather_data.append({
+                "city": city,
+                "temperature": "-",
+                "description": "Error",
+                "humidity": "-",
+                "wind_speed": "-"
+            })
+
+    return render_template('home.html', weather_data=weather_data)
+
+
+@app.route('/upload', methods=['GET', 'POST'])
 def upload_file():
-    """
-    Handle file upload and table extraction from supported file formats.
-    On GET: render upload form.
-    On POST: save file, extract tables, and render results as JSON.
-    """
     data = None
     if request.method == "POST":
         file = request.files.get("file")
         if file:
-            # Sanitize filename to prevent security issues
             filename = secure_filename(file.filename)
             filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
 
-            # Save uploaded file to disk
             file.save(filepath)
 
-            # Detect file extension to choose extraction method
             ext = filename.rsplit('.', 1)[1].lower()
             try:
                 if ext == 'pdf':
@@ -46,15 +79,12 @@ def upload_file():
                 elif ext in ['txt', 'csv']:
                     data = extract_tables_from_txt(filepath)
                 else:
-                    # Unsupported file type
                     data = {"error": "Unsupported file type"}
             except Exception as e:
-                # Catch and display extraction errors (e.g. corrupted file or no tables found)
                 data = {"error": str(e)}
 
-    # Render the upload page with or without extracted data
-    return render_template("upload.html", data=data)
+    return render_template('upload.html', data=data)
+
 
 if __name__ == "__main__":
-    # Run the Flask app in debug mode for development
     app.run(debug=True)
